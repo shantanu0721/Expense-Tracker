@@ -1,42 +1,23 @@
-#———stage1 - jar builder ————-
+#Stage 1 - Build the jar (Java Application Runtime) using maven
 
-# Maven image
+from maven:3.8.3-openjdk-17 as builder 
 
-FROM maven:3.8.3-openjdk-17 AS builder 
+workdir  /app
 
-# Set working directory
+copy . .
 
-WORKDIR /app
 
-# Copy source code from local to container
+#create  JAR file
+run mvn clean install -DskipTests=true
 
-COPY . /app
+#Stage 2 - execute the JAR file  from above stage
 
-# Build application and skip test cases
+from openjdk:17-alpine
 
-#EXPOSE 8080
+workdir /app
 
-RUN mvn clean install -DskipTests=true
+copy --from=builder /app/target/*.jar /app/expenseapp.jar
 
-#ENTRYPOINT ["java", "-jar", "/expenseapp.jar"]
 
-#--------------------------------------
-# Stage 2 - app build
-#--------------------------------------
-
-# Import small size java image
-
-FROM openjdk:17-alpine
-
-WORKDIR /app 
-
-# Copy build from stage 1 (builder)
-
-COPY --from=builder /app/target/*.jar /app/target/expenseapp.jar
-
-# Expose application port 
-
-EXPOSE 8080
-
-# Start the application
-ENTRYPOINT ["java", "-jar", "/app/target/expenseapp.jar"]
+cmd ["java", "-jar", "expenseapp.jar"]
+ 
